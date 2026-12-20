@@ -1,0 +1,20 @@
+[package]
+name = "grifum-vault"
+version = "0.2.0"
+description = "Grifum non-custodial post-quantum USDC yield vaults on Solana with onchain NIST FIPS 204 ML-DSA-44 exit verification and Kamino Lending CPI"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "grifum_vault"
+
+[features]
+no-entrypoint = []
+cpi = ["no-entrypoint"]
+default = []
+
+[dependencies]
+anchor-lang = "0.31.0"
+anchor-spl = "0.31.0"
+sha3 = "0.10"

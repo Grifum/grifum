@@ -1,0 +1,38 @@
+{
+  "name": "grifum-xyz",
+  "main": "worker/cloudflare-worker.ts",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "grifum.xyz",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.grifum.xyz",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "apps/web/out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/api/*",
+      "/openapi.json",
+      "/feed.xml",
+      "/",
+      "/index.html",
+      "/token",
+      "/token/*",
+      "/docs",
+      "/docs/*"
+    ]
+  },
+  "vars": {
+    "SOLANA_RPC_URL": "https://solana-rpc.publicnode.com",
+    "TOKEN_TICKER": "$GRIF"
+  }
+}

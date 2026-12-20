@@ -1,0 +1,29 @@
+{
+  "name": "@grifum/web",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3045",
+    "build": "next build",
+    "start": "next start --port 3045",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@grifum/config": "workspace:*",
+    "@grifum/crypto": "workspace:*",
+    "@grifum/sdk": "workspace:*",
+    "@grifum/ui": "workspace:*",
+    "lucide-react": "0.511.0",
+    "next": "15.5.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.6",
+    "@types/node": "22.15.0",
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "tailwindcss": "4.1.6",
+    "typescript": "5.9.3"
+  }
+}

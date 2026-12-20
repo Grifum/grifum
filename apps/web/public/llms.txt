@@ -1,0 +1,32 @@
+# Grifum
+
+> Non-custodial post-quantum USDC yield infrastructure on Solana (grifum.xyz).
+
+Grifum enables Solana users to earn variable USDC lending yield via Kamino Main Market while protecting personal vault exit authorization with onchain NIST FIPS 204 ML-DSA-44 lattice signatures.
+
+## Key Links
+
+- Home: https://grifum.xyz/
+- Earn App: https://grifum.xyz/app/
+- Protocol Specification: https://grifum.xyz/protocol/
+- Security Model: https://grifum.xyz/security/
+- Transparency & Live Telemetry: https://grifum.xyz/transparency/
+- Ecosystem Token ($GRIF): https://grifum.xyz/token/
+- Cryptography Lab: https://grifum.xyz/lab/
+- Developer & Recovery Docs: https://grifum.xyz/docs/
+- Changelog: https://grifum.xyz/changelog/
+- OpenAPI 3.1 Spec: https://grifum.xyz/openapi.json
+- Atom Release Feed: https://grifum.xyz/feed.xml
+- GitHub Repository: https://github.com/Grifum/grifum
+- GitHub Organization: https://github.com/Grifum
+- X: https://x.com/grifumfi
+
+## Verified Solana Mainnet Addresses
+
+- USDC Mint: `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`
+- Kamino Lending Program: `KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD`
+- Kamino Main Market: `7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF`
+- Kamino USDC Reserve: `D6q6wuQSrifJKZYpR1M8R4YawnLDtDsMmWM1NbBmgJ59`
+- Kamino USDC Supply Vault: `Bgq7trRgVMeq33yt235zM2onQ4bRDBsY5EWiTetF4qw6`
+- Kamino Collateral Mint (cUSDC): `B8V6WVjPxW1UGwVDfxH2d2r8SyT4cqn7dQRK6XneVa7D`
+- Solana Canonical Burn Sink: `1nc1nerator11111111111111111111111111111111` (300 bps of net positive realized vault yield; 0 bps on principal)
