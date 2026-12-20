@@ -11,7 +11,7 @@ Grifum is open-source non-custodial infrastructure on Solana that routes SPL USD
 - **Changelog:** [https://grifum.xyz/changelog/](https://grifum.xyz/changelog/)
 - **OpenAPI 3.1 Telemetry Spec:** [https://grifum.xyz/openapi.json](https://grifum.xyz/openapi.json)
 - **GitHub Repository:** [https://github.com/Grifum/grifum](https://github.com/Grifum/grifum)
-- **X:** [https://x.com/grifumfi](https://x.com/grifumfi)
+- **X:** [https://x.com/usegrifum](https://x.com/usegrifum)
 
 ## Architecture Overview
 

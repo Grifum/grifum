@@ -26,7 +26,7 @@ const COLUMNS: Array<{
       { href: "/docs", label: "Documentation & CLI" },
       { href: "/changelog", label: "Changelog" },
       { href: "https://github.com/Grifum/grifum", label: "GitHub Source", external: true },
-      { href: "https://x.com/grifumfi", label: "X (@grifumfi)", external: true },
+      { href: "https://x.com/usegrifum", label: "X (@usegrifum)", external: true },
     ],
   },
   {

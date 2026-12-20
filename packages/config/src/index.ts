@@ -134,8 +134,8 @@ export const GRIFUM_PALETTE = {
 export const GRIFUM_SOCIALS = {
   website: "https://grifum.xyz",
   domain: "grifum.xyz",
-  xHandle: "@grifumfi",
-  xUrl: "https://x.com/grifumfi",
+  xHandle: "@usegrifum",
+  xUrl: "https://x.com/usegrifum",
   githubOrgUrl: "https://github.com/Grifum",
   githubRepoUrl: "https://github.com/Grifum/grifum",
 } as const;

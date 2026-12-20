@@ -126,12 +126,12 @@ export function TokenContractBox({ slot, tone = "light" }: TokenContractBoxProps
               </Link>{" "}
               and{" "}
               <a
-                href="https://x.com/grifumfi"
+                href="https://x.com/usegrifum"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="qp-link"
               >
-                @grifumfi
+                @usegrifum
               </a>
               . Verify the canonical mint address here before interacting with any liquidity pool.
             </p>

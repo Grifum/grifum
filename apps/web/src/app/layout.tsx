@@ -48,8 +48,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    site: "@grifumfi",
-    creator: "@grifumfi",
+    site: "@usegrifum",
+    creator: "@usegrifum",
     title: "Grifum · Post-Quantum USDC Yield Vaults on Solana",
     description:
       "Supply USDC into Kamino Main Market on Solana with onchain NIST FIPS 204 ML-DSA-44 vault exit authorization.",
@@ -67,7 +67,7 @@ const JSON_LD = {
       url: "https://grifum.xyz",
       logo: "https://grifum.xyz/icon.png",
       sameAs: [
-        "https://x.com/grifumfi",
+        "https://x.com/usegrifum",
         "https://github.com/Grifum",
         "https://github.com/Grifum/grifum",
       ],
@@ -83,7 +83,7 @@ const JSON_LD = {
       codeRepository: "https://github.com/Grifum/grifum",
       sameAs: [
         "https://github.com/Grifum/grifum",
-        "https://x.com/grifumfi",
+        "https://x.com/usegrifum",
       ],
       description:
         "Non-custodial Solana USDC yield vaults backed by Kamino Main Market and onchain NIST FIPS 204 ML-DSA-44 lattice signature verification.",
@@ -115,7 +115,7 @@ export default function RootLayout({
       <head>
         <link rel="me" href="https://github.com/Grifum/grifum" />
         <link rel="me" href="https://github.com/Grifum" />
-        <link rel="me" href="https://x.com/grifumfi" />
+        <link rel="me" href="https://x.com/usegrifum" />
         <link
           rel="alternate"
           type="application/atom+xml"

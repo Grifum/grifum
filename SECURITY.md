@@ -11,7 +11,7 @@ This policy covers the open-source packages and Anchor SBF program code in the G
 
 ## Reporting a Vulnerability
 
-Do not open public GitHub issues for exploitable cryptographic or funds-at-risk vulnerabilities. Contact the maintainers privately via direct message on [@grifumfi](https://x.com/grifumfi) or through GitHub private vulnerability reporting on this repository.
+Do not open public GitHub issues for exploitable cryptographic or funds-at-risk vulnerabilities. Contact the maintainers privately via direct message on [@usegrifum](https://x.com/usegrifum) or through GitHub private vulnerability reporting on this repository.
 
 Include:
 1. Affected file paths and functions.
