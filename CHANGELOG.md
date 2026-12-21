@@ -2,6 +2,13 @@
 
 All notable changes to the Grifum open-source monorepo are documented in this file.
 
+## [v0.2.1](https://github.com/Grifum/grifum/releases/tag/v0.2.1) · 2026-12-21
+
+### Added
+- `@grifum/sdk`: Live Solana Mainnet transaction preflight simulator (`SolanaRpcClient.simulateLegacyTransaction`) parsing validator compute units, Kamino Scope Oracle `USDC` price logs, and CPI instruction stages (`CreateIdempotent`, `RefreshReserve`, `DepositReserveLiquidity`, `RedeemReserveCollateral`).
+- `@grifum/sdk`: Zero-dependency `LegacyWalletTransactionAdapter` (`createLegacyWalletTransactionAdapter`) providing `.serialize()` and `.serializeMessage()` compatibility across Solflare, Backpack, OKX, Coinbase, and Phantom wallets.
+- `@grifum/web`: Interactive `Simulate on Mainnet` validator dry-run inspector on `/app/deposit` (usable both before and after wallet connection) plus automatic onchain Kamino `cUSDC` redemption upon `2,420`-byte `ML-DSA-44` exit verification.
+
 ## [v0.2.0](https://github.com/Grifum/grifum/releases/tag/v0.2.0) · 2026-12-20
 
 ### Added

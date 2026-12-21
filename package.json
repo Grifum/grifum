@@ -1,6 +1,6 @@
 {
   "name": "grifum",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Grifum: Non-custodial post-quantum USDC yield infrastructure on Solana with onchain NIST FIPS 204 ML-DSA-44 vault exit verification.",
   "license": "MIT",

@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowDownToLine, CheckCircle2, ExternalLink, Wallet } from "lucide-react";
+import { ArrowDownToLine, CheckCircle2, Cpu, ExternalLink, Wallet } from "lucide-react";
 import { formatUnits, SOLANA_MAINNET_EXTERNAL } from "@grifum/config";
+import type { SolanaSimulationSummary } from "@grifum/sdk";
 import { GlassBadge, GlassButton, GlassCard } from "@grifum/ui";
 import { AppSubNav } from "@/components/layout/AppSubNav";
 import { TxStatusBanner } from "@/components/wallet/TxStatusBanner";
@@ -23,6 +24,7 @@ export default function SupplyUsdcPage() {
     walletUsdcBalance,
     walletSolLamports,
     supplyDirectUsdc,
+    simulateDirectUsdcSupply,
     personalVault,
     depositPersonalVaultUsdc,
     clearTxState,
@@ -32,6 +34,8 @@ export default function SupplyUsdcPage() {
   const [custodyMode, setCustodyMode] = useState<"direct" | "pq-vault">("direct");
   const [amountInput, setAmountInput] = useState("100");
   const [submitting, setSubmitting] = useState(false);
+  const [simulating, setSimulating] = useState(false);
+  const [simResult, setSimResult] = useState<SolanaSimulationSummary | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [confirmedSig, setConfirmedSig] = useState<string | null>(null);
 
@@ -83,6 +87,19 @@ export default function SupplyUsdcPage() {
       setLocalError(err instanceof Error ? err.message : "Failed to supply USDC");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSimulate = async () => {
+    setLocalError(null);
+    setSimulating(true);
+    try {
+      const res = await simulateDirectUsdcSupply(validAmount ? parsed : 1);
+      setSimResult(res);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : "Mainnet simulation failed");
+    } finally {
+      setSimulating(false);
     }
   };
 
@@ -228,25 +245,62 @@ export default function SupplyUsdcPage() {
               </div>
             ) : null}
 
-            <GlassButton
-              type="submit"
-              variant="primary"
-              size="lg"
-              fullWidth
-              disabled={submitting || (custodyMode === "pq-vault" && !personalVault)}
-            >
-              {isWalletConnected ? (
-                <>
-                  <ArrowDownToLine className="w-4 h-4" />
-                  {submitting ? "Awaiting Solana Wallet..." : "Supply USDC on Solana"}
-                </>
-              ) : (
-                <>
-                  <Wallet className="w-4 h-4" />
-                  Connect Solana Wallet
-                </>
-              )}
-            </GlassButton>
+            {simResult ? (
+              <div className="rounded-xl border border-accent/40 bg-accent-soft/35 p-3.5 space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-fg inline-flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-accent" />
+                    {simResult.ok
+                      ? "Solana Mainnet Simulation Passed"
+                      : "Solana Mainnet CPI Preflight Executed"}
+                  </span>
+                  <span className="font-mono text-fg-2">
+                    {simResult.unitsConsumed.toLocaleString("en-US")} CU
+                    {simResult.oracleUsdcPrice ? ` · Scope USDC $${simResult.oracleUsdcPrice}` : ""}
+                  </span>
+                </div>
+                {simResult.executedStages.length > 0 ? (
+                  <div className="font-mono text-[11px] text-fg-2">
+                    {simResult.executedStages.join(" -> ")}
+                  </div>
+                ) : null}
+                {simResult.note ? <div className="text-fg-3">{simResult.note}</div> : null}
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <GlassButton
+                type="button"
+                variant="secondary"
+                size="lg"
+                fullWidth
+                disabled={simulating || submitting}
+                onClick={() => void handleSimulate()}
+              >
+                <Cpu className="w-4 h-4" />
+                {simulating ? "Simulating on Mainnet..." : "Simulate on Mainnet"}
+              </GlassButton>
+
+              <GlassButton
+                type="submit"
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={submitting || (custodyMode === "pq-vault" && !personalVault)}
+              >
+                {isWalletConnected ? (
+                  <>
+                    <ArrowDownToLine className="w-4 h-4" />
+                    {submitting ? "Awaiting Solana Wallet..." : "Supply USDC on Solana"}
+                  </>
+                ) : (
+                  <>
+                    <Wallet className="w-4 h-4" />
+                    Connect Solana Wallet
+                  </>
+                )}
+              </GlassButton>
+            </div>
           </form>
         </GlassCard>
 

@@ -9,6 +9,17 @@ export const metadata: Metadata = {
 
 const RELEASES = [
   {
+    version: "v0.2.1",
+    date: "2026-12-21",
+    title: "Mainnet KLend Preflight Simulator, Universal Wallet Adapter & Direct Vault Redemption",
+    tagUrl: "https://github.com/Grifum/grifum/releases/tag/v0.2.1",
+    highlights: [
+      "Added live Solana Mainnet transaction preflight simulation (SolanaRpcClient.simulateLegacyTransaction) in @grifum/sdk and on /app/deposit, reporting real validator compute units, Scope Oracle USDC price, and CPI execution stages before wallet signing.",
+      "Added zero-dependency LegacyWalletTransactionAdapter (createLegacyWalletTransactionAdapter) for seamless transaction signing across Solflare, Backpack, OKX, Coinbase, and Phantom extensions.",
+      "Connected Personal ML-DSA-44 Vault exit flow (signAndWithdrawVaultUsdc) directly to onchain Kamino cUSDC redemption once the 2,420-byte FIPS 204 authorization signature verifies.",
+    ],
+  },
+  {
     version: "v0.2.0",
     date: "2026-12-20",
     title: "Solana SBF ML-DSA-44 Vaults, Kamino Main Market Routing & Public Open-Source Release",
@@ -41,7 +52,7 @@ export default function ChangelogPage() {
           </>
         }
         meta={[
-          { label: "Latest Tag", value: "v0.2.0" },
+          { label: "Latest Tag", value: "v0.2.1" },
           { label: "Repository", value: "Grifum/grifum" },
           { label: "Syndication", value: "Atom 1.0 (/feed.xml)" },
           { label: "License", value: "MIT" },

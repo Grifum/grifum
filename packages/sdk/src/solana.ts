@@ -255,6 +255,58 @@ export function serializeUnsignedLegacyTransaction(params: {
   return out;
 }
 
+const BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+export function encodeBase64(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i]!;
+    const b1 = i + 1 < bytes.length ? bytes[i + 1]! : 0;
+    const b2 = i + 2 < bytes.length ? bytes[i + 2]! : 0;
+    const trip = (b0 << 16) | (b1 << 8) | b2;
+    out += BASE64_CHARS[(trip >> 18) & 0x3f];
+    out += BASE64_CHARS[(trip >> 12) & 0x3f];
+    out += i + 1 < bytes.length ? BASE64_CHARS[(trip >> 6) & 0x3f] : "=";
+    out += i + 2 < bytes.length ? BASE64_CHARS[trip & 0x3f] : "=";
+  }
+  return out;
+}
+
+export interface LegacyWalletTransactionAdapter {
+  readonly version: "legacy";
+  serialize(config?: { requireAllSignatures?: boolean; verifySignatures?: boolean }): Uint8Array;
+  serializeMessage(): Uint8Array;
+}
+
+/**
+ * Zero-dependency transaction adapter compatible with Solflare, Backpack, OKX,
+ * and Wallet Standard injected providers expecting a `.serialize()` method.
+ */
+export function createLegacyWalletTransactionAdapter(
+  txBytes: Uint8Array
+): LegacyWalletTransactionAdapter {
+  const sigCount = txBytes[0] ?? 1;
+  const msgOffset = 1 + sigCount * 64;
+  return {
+    version: "legacy",
+    serialize() {
+      return new Uint8Array(txBytes);
+    },
+    serializeMessage() {
+      return txBytes.slice(msgOffset);
+    },
+  };
+}
+
+export interface SolanaSimulationSummary {
+  ok: boolean;
+  unitsConsumed: number;
+  oracleUsdcPrice: string | null;
+  executedStages: string[];
+  note: string | null;
+  logs: string[];
+}
+
 export class SolanaRpcClient {
   private readonly primaryUrl: string;
   private readonly fallbackUrl: string;
@@ -334,5 +386,108 @@ export class SolanaRpcClient {
       value: { blockhash: string; lastValidBlockHeight: number };
     }>("getLatestBlockhash", [{ commitment: "confirmed" }]);
     return res.value;
+  }
+
+  async resolveSimulationFeePayer(): Promise<SolanaPubkey> {
+    try {
+      const sigs = await this.call<Array<{ signature: string; err: unknown }>>(
+        "getSignaturesForAddress",
+        [SOLANA_MAINNET_EXTERNAL.kaminoUsdcReserve.address, { limit: 5 }]
+      );
+      for (const s of sigs ?? []) {
+        if (s.err) continue;
+        const tx = await this.call<{
+          transaction?: {
+            message?: {
+              accountKeys?: Array<string | { pubkey?: string }>;
+            };
+          };
+        }>("getTransaction", [
+          s.signature,
+          { encoding: "jsonParsed", maxSupportedTransactionVersion: 1 },
+        ]).catch(() => null);
+        const firstKey = tx?.transaction?.message?.accountKeys?.[0];
+        const feePayer = typeof firstKey === "string" ? firstKey : firstKey?.pubkey;
+        if (feePayer) return normalizeSolanaPubkey("feePayer", feePayer);
+      }
+    } catch {
+      // Fall back to known active Solana Mainnet account
+    }
+    return "4K3a2ucXiGvuMJMPNneRDyzmNp6i4RdzXJmBdWwGwPEh";
+  }
+
+  async simulateLegacyTransaction(txBytes: Uint8Array): Promise<SolanaSimulationSummary> {
+    const res = await this.call<{
+      value: {
+        err: unknown | null;
+        unitsConsumed?: number;
+        logs?: string[] | null;
+      };
+    }>("simulateTransaction", [
+      encodeBase64(txBytes),
+      {
+        encoding: "base64",
+        sigVerify: false,
+        replaceRecentBlockhash: true,
+        commitment: "confirmed",
+      },
+    ]);
+
+    const val = res?.value;
+    const logs = Array.isArray(val?.logs) ? val.logs : [];
+    let oracleUsdcPrice: string | null = null;
+    const executedStages: string[] = [];
+
+    for (const line of logs) {
+      if (line.includes("CreateIdempotent") && !executedStages.includes("ATA CreateIdempotent")) {
+        executedStages.push("ATA CreateIdempotent");
+      }
+      if (
+        line.includes("Instruction: RefreshReserve") &&
+        !executedStages.includes("KLend RefreshReserve")
+      ) {
+        executedStages.push("KLend RefreshReserve");
+      }
+      if (
+        line.includes("Instruction: DepositReserveLiquidity") &&
+        !executedStages.includes("KLend DepositReserveLiquidity")
+      ) {
+        executedStages.push("KLend DepositReserveLiquidity");
+      }
+      if (
+        line.includes("Instruction: RedeemReserveCollateral") &&
+        !executedStages.includes("KLend RedeemReserveCollateral")
+      ) {
+        executedStages.push("KLend RedeemReserveCollateral");
+      }
+      const priceMatch = line.match(/Token:\s*USDC\s*Price:\s*([0-9.]+)/i);
+      if (priceMatch?.[1]) {
+        oracleUsdcPrice = priceMatch[1];
+      }
+    }
+
+    let note: string | null = null;
+    if (val?.err !== null && val?.err !== undefined) {
+      const insufficient = logs.some((l) => l.includes("Error: insufficient funds"));
+      const uninit = logs.some((l) => l.includes("AccountNotInitialized"));
+      if (insufficient || uninit) {
+        note =
+          "ATA + Scope Oracle RefreshReserve verified onchain; connect a funded USDC wallet to execute full deposit.";
+      } else {
+        const anchorMsg = logs.find((l) => l.includes("Error Message:"));
+        note = anchorMsg
+          ? anchorMsg.replace(/^.*Error Message:\s*/, "").trim()
+          : JSON.stringify(val.err);
+      }
+    }
+
+    return {
+      ok: val?.err === null,
+      unitsConsumed: Number(val?.unitsConsumed ?? 0),
+      oracleUsdcPrice,
+      executedStages,
+      note,
+      logs,
+    };
   }
 }

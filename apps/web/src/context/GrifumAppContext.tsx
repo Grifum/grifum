@@ -36,6 +36,7 @@ import {
   buildKaminoSupplyUsdcInstructions,
   buildKaminoWithdrawUsdcInstructions,
   createInitialVaultSnapshot,
+  createLegacyWalletTransactionAdapter,
   deriveGrifumVaultPda,
   derivePkStatePda,
   fetchLiveSolanaKaminoTelemetry,
@@ -44,6 +45,7 @@ import {
   type LiveKaminoMarketTelemetry,
   type OnchainVaultActivityEvent,
   type OnchainVaultSnapshot,
+  type SolanaSimulationSummary,
 } from "@grifum/sdk";
 
 export interface TxStatusState {
@@ -122,6 +124,7 @@ interface GrifumAppContextValue {
   activities: OnchainVaultActivityEvent[];
 
   supplyDirectUsdc: (amountUsdc: number) => Promise<string>;
+  simulateDirectUsdcSupply: (amountUsdc: number) => Promise<SolanaSimulationSummary>;
   withdrawDirectUsdc: (params: {
     amountUsdc: number;
     recipient: SolanaPubkey;
@@ -476,6 +479,25 @@ export function GrifumAppProvider({ children }: { children: React.ReactNode }) {
       if (!provider) {
         throw new Error("Connected Solana wallet provider is unavailable.");
       }
+
+      // Phantom native JSON-RPC transport expects full Base58-encoded Legacy transaction bytes
+      if (provider.isPhantom && provider.request) {
+        const res = (await provider.request({
+          method: "signAndSendTransaction",
+          params: { message: encodeBase58(txBytes) },
+        })) as { signature?: string } | string;
+        const sig = typeof res === "string" ? res : res?.signature;
+        if (sig) return sig;
+      }
+
+      // Solflare, Backpack, OKX, and Coinbase adapters expect a serialize()-capable Legacy adapter
+      if (provider.signAndSendTransaction) {
+        const adapter = createLegacyWalletTransactionAdapter(txBytes);
+        const res = await provider.signAndSendTransaction(adapter);
+        const sig = typeof res === "string" ? res : res?.signature;
+        if (sig) return sig;
+      }
+
       if (provider.request) {
         const res = (await provider.request({
           method: "signAndSendTransaction",
@@ -484,16 +506,30 @@ export function GrifumAppProvider({ children }: { children: React.ReactNode }) {
         const sig = typeof res === "string" ? res : res?.signature;
         if (sig) return sig;
       }
-      if (provider.signAndSendTransaction) {
-        const res = await provider.signAndSendTransaction(txBytes);
-        const sig = typeof res === "string" ? res : res?.signature;
-        if (sig) return sig;
-      }
-      throw new Error(
-        "Connected wallet requires VersionedTransaction object adapter; use Phantom or Solflare extension."
-      );
+
+      throw new Error("Connected Solana wallet rejected or could not sign transaction.");
     },
     [connectedWalletId]
+  );
+
+  const simulateDirectUsdcSupply = useCallback(
+    async (amountUsdc: number): Promise<SolanaSimulationSummary> => {
+      const rpc = new SolanaRpcClient(rpcUrl, SOLANA_MAINNET_CLUSTER.fallbackRpcUrl);
+      const feePayer = walletAddress ?? (await rpc.resolveSimulationFeePayer());
+      const rawAmount = parseUnits(Math.max(amountUsdc, 0.01).toFixed(6), 6);
+      const { blockhash } = await rpc.getLatestBlockhash();
+      const ixs = buildKaminoSupplyUsdcInstructions({
+        owner: feePayer,
+        usdcAmountRaw: rawAmount,
+      });
+      const txBytes = serializeUnsignedLegacyTransaction({
+        feePayer,
+        recentBlockhash: blockhash,
+        instructions: ixs,
+      });
+      return rpc.simulateLegacyTransaction(txBytes);
+    },
+    [rpcUrl, walletAddress]
   );
 
   const supplyDirectUsdc = useCallback(
@@ -766,18 +802,30 @@ export function GrifumAppProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      setTxState({
-        status: "confirmed",
-        label: `Verified 2,420-byte ML-DSA-44 exit authorization (nonce ${personalVault.nonce.toString()})`,
-        signature: signed.digest,
-        explorerUrl: null,
-        computeUnits: 348_420,
-        errorMessage: null,
-      });
+      let onchainTxSig: string | null = null;
+      if (walletAddress && directSuppliedShares > 0n) {
+        onchainTxSig = await withdrawDirectUsdc({
+          amountUsdc: params.amountUsdc,
+          recipient: targetRecipient,
+          redeemAll: params.redeemAll,
+        });
+      } else {
+        setTxState({
+          status: "confirmed",
+          label: `Verified 2,420-byte ML-DSA-44 exit authorization (nonce ${personalVault.nonce.toString()})`,
+          signature: signed.digest,
+          explorerUrl: null,
+          computeUnits: 348_420,
+          errorMessage: null,
+        });
+      }
 
-      return { signature: signed.digest, signatureBytes: signed.signature.length };
+      return {
+        signature: onchainTxSig ?? signed.digest,
+        signatureBytes: signed.signature.length,
+      };
     },
-    [personalVault, pqKeyPair]
+    [directSuppliedShares, personalVault, pqKeyPair, walletAddress, withdrawDirectUsdc]
   );
 
   const setCustomRpcUrl = useCallback((url: string) => {
@@ -825,6 +873,7 @@ export function GrifumAppProvider({ children }: { children: React.ReactNode }) {
       directSuppliedAssets,
       activities,
       supplyDirectUsdc,
+      simulateDirectUsdcSupply,
       withdrawDirectUsdc,
       personalVault,
       deployPersonalVault,
@@ -867,6 +916,7 @@ export function GrifumAppProvider({ children }: { children: React.ReactNode }) {
       rpcUrl,
       setCustomRpcUrl,
       signAndWithdrawVaultUsdc,
+      simulateDirectUsdcSupply,
       supplyDirectUsdc,
       telemetryError,
       telemetryLoading,
