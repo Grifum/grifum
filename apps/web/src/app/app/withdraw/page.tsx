@@ -2,9 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpFromLine, CheckCircle2, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowUpFromLine, CheckCircle2, Cpu, ShieldCheck, Wallet } from "lucide-react";
 import { formatUnits, parseUnits } from "@grifum/config";
-import { calculateYieldFeeBreakdown } from "@grifum/sdk";
+import { calculateYieldFeeBreakdown, type SolanaSimulationSummary } from "@grifum/sdk";
 import { GlassBadge, GlassButton, GlassCard } from "@grifum/ui";
 import { AppSubNav } from "@/components/layout/AppSubNav";
 import { TxStatusBanner } from "@/components/wallet/TxStatusBanner";
@@ -24,6 +24,7 @@ export default function WithdrawUsdcPage() {
     setConnectModalOpen,
     directSuppliedShares,
     directSuppliedAssets,
+    simulateDirectUsdcWithdraw,
     withdrawDirectUsdc,
     pqKeyPair,
     personalVault,
@@ -36,6 +37,8 @@ export default function WithdrawUsdcPage() {
   const [redeemAll, setRedeemAll] = useState(false);
   const [recipient, setRecipient] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [simulating, setSimulating] = useState(false);
+  const [simResult, setSimResult] = useState<SolanaSimulationSummary | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [sigBytes, setSigBytes] = useState<number | null>(null);
 
@@ -111,6 +114,22 @@ export default function WithdrawUsdcPage() {
       setLocalError(err instanceof Error ? err.message : "Withdrawal failed");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSimulateRedeem = async () => {
+    setLocalError(null);
+    setSimulating(true);
+    try {
+      const res = await simulateDirectUsdcWithdraw({
+        amountUsdc: validAmount ? reqAmount : 1,
+        recipient: recipient.trim() || undefined,
+      });
+      setSimResult(res);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : "Redeem simulation failed");
+    } finally {
+      setSimulating(false);
     }
   };
 
@@ -255,24 +274,61 @@ export default function WithdrawUsdcPage() {
               </div>
             ) : null}
 
-            <GlassButton type="submit" variant="primary" size="lg" fullWidth disabled={submitting}>
-              {sourceMode === "pq-vault" ? (
-                <>
-                  <ShieldCheck className="w-4 h-4" />
-                  {submitting ? "Signing ML-DSA-44 Exit..." : "Sign ML-DSA-44 & Withdraw USDC"}
-                </>
-              ) : isWalletConnected ? (
-                <>
-                  <ArrowUpFromLine className="w-4 h-4" />
-                  {submitting ? "Awaiting Solana Wallet..." : "Redeem USDC from Kamino"}
-                </>
-              ) : (
-                <>
-                  <Wallet className="w-4 h-4" />
-                  Connect Solana Wallet
-                </>
-              )}
-            </GlassButton>
+            {simResult ? (
+              <div className="rounded-xl border border-accent/40 bg-accent-soft/35 p-3.5 space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-fg inline-flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-accent" />
+                    {simResult.ok
+                      ? "Solana Mainnet Redeem Simulation Passed"
+                      : "Solana Mainnet Redeem Preflight Executed"}
+                  </span>
+                  <span className="font-mono text-fg-2">
+                    {simResult.unitsConsumed.toLocaleString("en-US")} CU
+                    {simResult.oracleUsdcPrice ? ` · Scope USDC $${simResult.oracleUsdcPrice}` : ""}
+                  </span>
+                </div>
+                {simResult.executedStages.length > 0 ? (
+                  <div className="font-mono text-[11px] text-fg-2">
+                    {simResult.executedStages.join(" -> ")}
+                  </div>
+                ) : null}
+                {simResult.note ? <div className="text-fg-3">{simResult.note}</div> : null}
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <GlassButton
+                type="button"
+                variant="secondary"
+                size="lg"
+                fullWidth
+                disabled={simulating || submitting}
+                onClick={() => void handleSimulateRedeem()}
+              >
+                <Cpu className="w-4 h-4" />
+                {simulating ? "Simulating Redeem..." : "Simulate Redeem"}
+              </GlassButton>
+
+              <GlassButton type="submit" variant="primary" size="lg" fullWidth disabled={submitting}>
+                {sourceMode === "pq-vault" ? (
+                  <>
+                    <ShieldCheck className="w-4 h-4" />
+                    {submitting ? "Signing ML-DSA-44 Exit..." : "Sign ML-DSA-44 & Withdraw USDC"}
+                  </>
+                ) : isWalletConnected ? (
+                  <>
+                    <ArrowUpFromLine className="w-4 h-4" />
+                    {submitting ? "Awaiting Solana Wallet..." : "Redeem USDC from Kamino"}
+                  </>
+                ) : (
+                  <>
+                    <Wallet className="w-4 h-4" />
+                    Connect Solana Wallet
+                  </>
+                )}
+              </GlassButton>
+            </div>
           </form>
         </GlassCard>
 

@@ -1,12 +1,14 @@
 "use client";
 
-import React from "react";
-import { ArrowUpRight, RefreshCw } from "lucide-react";
-import { SOLANA_MAINNET_EXTERNAL, SOLANA_MAINNET_PROGRAMS } from "@grifum/config";
+import React, { useState } from "react";
+import { ArrowUpRight, RefreshCw, Search } from "lucide-react";
+import { SOLANA_MAINNET_CLUSTER, SOLANA_MAINNET_EXTERNAL, SOLANA_MAINNET_PROGRAMS } from "@grifum/config";
+import { SolanaRpcClient, type SolanaWalletPositionSnapshot } from "@grifum/sdk";
 import { GlassBadge, GlassButton } from "@grifum/ui";
 import { PageHero, SectionHeader, SpecList } from "@/components/editorial/Editorial";
 import { useGrifumApp } from "@/context/GrifumAppContext";
 import { formatInt } from "@/lib/evidence";
+import { getStaticTokenInfo } from "@/lib/token";
 
 function fmtUsd(v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "Reading Solana RPC...";
@@ -14,7 +16,39 @@ function fmtUsd(v: number | null | undefined): string {
 }
 
 export default function TransparencyPage() {
-  const { liveTelemetry, telemetryLoading, telemetryError, refreshTelemetry } = useGrifumApp();
+  const { rpcUrl, walletAddress, liveTelemetry, telemetryLoading, telemetryError, refreshTelemetry } =
+    useGrifumApp();
+
+  const [scanInput, setScanInput] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [scanSnapshot, setScanSnapshot] = useState<SolanaWalletPositionSnapshot | null>(null);
+
+  const runAddressScan = async (overrideAddr?: string) => {
+    const target = (overrideAddr ?? scanInput).trim();
+    if (!target) {
+      setScanError("Enter a Solana Base58 wallet address to inspect.");
+      return;
+    }
+    setScanError(null);
+    setScanning(true);
+    try {
+      const rpc = new SolanaRpcClient(rpcUrl, SOLANA_MAINNET_CLUSTER.fallbackRpcUrl);
+      const tokenInfo =
+        (typeof window !== "undefined" ? window.__GRIFUM_STAGE1__ : undefined) ??
+        getStaticTokenInfo();
+      const snap = await rpc.inspectWalletPosition({
+        address: target,
+        shareExchangeRate: liveTelemetry?.shareExchangeRate ?? 1.0,
+        grifuMint: tokenInfo?.ca ?? null,
+      });
+      setScanSnapshot(snap);
+    } catch (err) {
+      setScanError(err instanceof Error ? err.message : "Unable to read Solana wallet balances");
+    } finally {
+      setScanning(false);
+    }
+  };
 
   return (
     <div>
@@ -118,10 +152,111 @@ export default function TransparencyPage() {
         </div>
       </section>
 
+      <section className="qp-section border-b border-line">
+        <div className="qp-container space-y-8">
+          <SectionHeader
+            eyebrow="02 · Read-Only Solana Wallet &amp; Position Scanner"
+            title="Inspect any Solana wallet without connecting."
+            lede="Query live Mainnet SOL, SPL USDC, Kamino cUSDC shares, and $GRIFU holdings for any Solana Base58 address directly via RPC."
+          />
+
+          <div className="qp-panel p-6 sm:p-8 space-y-5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void runAddressScan();
+              }}
+              className="flex flex-col sm:flex-row gap-3"
+            >
+              <input
+                type="text"
+                value={scanInput}
+                onChange={(e) => setScanInput(e.target.value)}
+                placeholder="Paste any Solana Base58 wallet address..."
+                className="qp-input font-mono text-xs flex-1"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                {walletAddress ? (
+                  <GlassButton
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setScanInput(walletAddress);
+                      void runAddressScan(walletAddress);
+                    }}
+                  >
+                    My Wallet
+                  </GlassButton>
+                ) : (
+                  <GlassButton
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      const sample = "4K3a2ucXiGvuMJMPNneRDyzmNp6i4RdzXJmBdWwGwPEh";
+                      setScanInput(sample);
+                      void runAddressScan(sample);
+                    }}
+                  >
+                    Sample Mainnet Wallet
+                  </GlassButton>
+                )}
+                <GlassButton type="submit" variant="primary" disabled={scanning}>
+                  <Search className="h-4 w-4" />
+                  {scanning ? "Reading RPC..." : "Inspect Wallet"}
+                </GlassButton>
+              </div>
+            </form>
+
+            {scanError ? (
+              <div className="rounded-lg border border-bad/40 bg-bad-soft px-3.5 py-2.5 text-xs text-bad">
+                {scanError}
+              </div>
+            ) : null}
+
+            {scanSnapshot ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+                <div className="qp-card p-4 space-y-1">
+                  <div className="qp-eyebrow">Native SOL</div>
+                  <div className="text-xl font-medium text-fg tabular-nums font-mono">
+                    {scanSnapshot.solUi.toFixed(4)} SOL
+                  </div>
+                  <div className="text-[11px] text-fg-3">Fee-payer balance</div>
+                </div>
+                <div className="qp-card p-4 space-y-1">
+                  <div className="qp-eyebrow">Liquid SPL USDC</div>
+                  <div className="text-xl font-medium text-fg tabular-nums font-mono">
+                    {fmtUsd(scanSnapshot.usdcUi)}
+                  </div>
+                  <div className="text-[11px] text-fg-3">Wallet ATA balance</div>
+                </div>
+                <div className="qp-card p-4 space-y-1">
+                  <div className="qp-eyebrow">Kamino Supplied USDC</div>
+                  <div className="text-xl font-medium text-ok tabular-nums font-mono">
+                    {fmtUsd(scanSnapshot.estimatedSuppliedUsdcUi)}
+                  </div>
+                  <div className="text-[11px] text-fg-3 font-mono">
+                    {scanSnapshot.cUsdcSharesUi.toFixed(4)} cUSDC
+                  </div>
+                </div>
+                <div className="qp-card p-4 space-y-1">
+                  <div className="qp-eyebrow">$GRIFU Balance</div>
+                  <div className="text-xl font-medium text-fg tabular-nums font-mono">
+                    {scanSnapshot.grifuUi !== null
+                      ? scanSnapshot.grifuUi.toLocaleString("en-US", { maximumFractionDigits: 2 })
+                      : "0"}
+                  </div>
+                  <div className="text-[11px] text-fg-3">Official SPL mint</div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
       <section className="qp-section">
         <div className="qp-container space-y-8">
           <SectionHeader
-            eyebrow="02 · Canonical Solana Accounts"
+            eyebrow="03 · Canonical Solana Accounts"
             title="Verify every address independently on Solscan."
           />
 

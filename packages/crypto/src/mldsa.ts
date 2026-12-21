@@ -156,3 +156,62 @@ export function signVaultAuthorization(
     digest: bytesToHex(sha256(message)),
   };
 }
+
+export const SOLANA_UDP_MTU_BYTES = 1232;
+export const GRIFUM_SIG_CHUNK_MAX_BYTES = 820;
+
+export interface SolanaMtuSignatureChunk {
+  index: number;
+  offset: number;
+  length: number;
+  estimatedPacketBytes: number;
+  mtuUtilizationPercent: number;
+  chunkSha256Hex: Hex;
+  bytes: Uint8Array;
+}
+
+/**
+ * Splits a 2,420-byte NIST FIPS 204 ML-DSA-44 signature into MTU-safe chunks
+ * (820 B + 820 B + 780 B) so every Solana `write_sig_chunk` transaction stays safely
+ * inside Solana's 1,232-byte UDP packet ceiling.
+ */
+export function chunkMlDsa44SignatureForSolanaMtu(
+  signature: Uint8Array
+): SolanaMtuSignatureChunk[] {
+  if (signature.length !== ML_DSA_SPECS["ML-DSA-44"].signatureBytes) {
+    throw new Error(
+      `Expected 2,420-byte ML-DSA-44 signature, got ${signature.length} bytes`
+    );
+  }
+  const chunks: SolanaMtuSignatureChunk[] = [];
+  // 64 B Ed25519 feePayer sig + 168 B legacy message header/keys/blockhash + 16 B ix header
+  const fixedTxOverheadBytes = 248;
+  let index = 0;
+  for (let offset = 0; offset < signature.length; offset += GRIFUM_SIG_CHUNK_MAX_BYTES) {
+    const slice = signature.slice(offset, offset + GRIFUM_SIG_CHUNK_MAX_BYTES);
+    const estimatedPacketBytes = fixedTxOverheadBytes + slice.length;
+    chunks.push({
+      index,
+      offset,
+      length: slice.length,
+      estimatedPacketBytes,
+      mtuUtilizationPercent: Number(
+        ((estimatedPacketBytes / SOLANA_UDP_MTU_BYTES) * 100).toFixed(1)
+      ),
+      chunkSha256Hex: bytesToHex(sha256(slice)),
+      bytes: slice,
+    });
+    index += 1;
+  }
+  return chunks;
+}
+
+export function reassembleMlDsa44SignatureFromChunks(
+  chunks: ReadonlyArray<Pick<SolanaMtuSignatureChunk, "offset" | "bytes">>
+): Uint8Array {
+  const out = new Uint8Array(ML_DSA_SPECS["ML-DSA-44"].signatureBytes);
+  for (const c of chunks) {
+    out.set(c.bytes, c.offset);
+  }
+  return out;
+}

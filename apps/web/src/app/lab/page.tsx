@@ -3,11 +3,17 @@
 import React, { useState } from "react";
 import { bytesToHex } from "@grifum/config";
 import {
+  SOLANA_UDP_MTU_BYTES,
+  chunkMlDsa44SignatureForSolanaMtu,
   createDeviceTransferEnvelope,
   generateDeviceTransferKemKeyPair,
   generatePqKeyPair,
   openDeviceTransferEnvelope,
   prepareMlDsa44PkState,
+  reassembleMlDsa44SignatureFromChunks,
+  signPqMessage,
+  verifyPqSignature,
+  type SolanaMtuSignatureChunk,
 } from "@grifum/crypto";
 import { GlassBadge, GlassButton } from "@grifum/ui";
 import { PageHero, SectionHeader } from "@/components/editorial/Editorial";
@@ -19,6 +25,12 @@ export default function LabPage() {
     ciphertextBytes: number;
     fingerprint: string;
     matched: boolean;
+  } | null>(null);
+
+  const [mtuReport, setMtuReport] = useState<{
+    chunks: SolanaMtuSignatureChunk[];
+    reassembledVerified: boolean;
+    totalSigBytes: number;
   } | null>(null);
 
   const runKemBench = () => {
@@ -33,6 +45,21 @@ export default function LabPage() {
       ciphertextBytes: (env.kemCipherTextHex.length - 2) / 2,
       fingerprint: bytesToHex(pkState.bytes.slice(0, 8)),
       matched: pkState.commitment === openedState.commitment,
+    });
+  };
+
+  const runMtuStreamer = () => {
+    const kp = generatePqKeyPair("ML-DSA-44");
+    const payload = new Uint8Array(320);
+    payload.set(new TextEncoder().encode("GRIFUM_SOLANA_MTU_STREAM_TEST_V1"));
+    const sig = signPqMessage(payload, kp.secretKey, "ML-DSA-44");
+    const chunks = chunkMlDsa44SignatureForSolanaMtu(sig);
+    const reassembled = reassembleMlDsa44SignatureFromChunks(chunks);
+    const verified = verifyPqSignature(reassembled, payload, kp.publicKey, "ML-DSA-44");
+    setMtuReport({
+      chunks,
+      reassembledVerified: verified,
+      totalSigBytes: sig.length,
     });
   };
 
@@ -60,7 +87,7 @@ export default function LabPage() {
         </div>
       </section>
 
-      <section className="qp-section">
+      <section className="qp-section border-b border-line">
         <div className="qp-container space-y-8">
           <SectionHeader
             eyebrow="02 · ML-KEM-768 Encrypted Device Migration"
@@ -95,6 +122,68 @@ export default function LabPage() {
                   KEM Ciphertext: {kemReport.ciphertextBytes.toLocaleString()} B
                 </GlassBadge>
                 <GlassBadge tone="verified">Header Magic: {kemReport.fingerprint}</GlassBadge>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="qp-section">
+        <div className="qp-container space-y-8">
+          <SectionHeader
+            eyebrow="03 · Solana 1,232-Byte MTU Signature Streamer"
+            title="Streaming 2,420-byte ML-DSA-44 proofs across three UDP packets."
+            lede="Solana transactions are capped at 1,232 bytes over UDP. Grifum slices each 2,420-byte FIPS 204 signature into three MTU-safe write_sig_chunk packets (820 B + 820 B + 780 B), verifies Algorithm 7 in SigVerifyBuffer PDA, and refunds rent upon exit."
+          />
+
+          <div className="qp-panel p-6 sm:p-8 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="qp-eyebrow">SigVerifyBuffer PDA · Max Packet {SOLANA_UDP_MTU_BYTES} B</div>
+                <h3 className="text-lg font-medium text-fg">
+                  Slice, stream, and reassemble a live 2,420-byte signature
+                </h3>
+              </div>
+              <GlassButton variant="primary" onClick={runMtuStreamer}>
+                Stream 2,420 B Signature
+              </GlassButton>
+            </div>
+
+            {mtuReport ? (
+              <div className="border-t border-line pt-5 space-y-4">
+                <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+                  <GlassBadge tone={mtuReport.reassembledVerified ? "mainnet" : "amber"}>
+                    {mtuReport.reassembledVerified
+                      ? "Reassembled 2,420 B FIPS 204 Signature Verified OK"
+                      : "Verification Failed"}
+                  </GlassBadge>
+                  <GlassBadge tone="neutral">
+                    Total Signature: {mtuReport.totalSigBytes.toLocaleString()} B
+                  </GlassBadge>
+                  <GlassBadge tone="verified">
+                    Solana UDP Ceiling: {SOLANA_UDP_MTU_BYTES.toLocaleString()} B
+                  </GlassBadge>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {mtuReport.chunks.map((c) => (
+                    <div key={c.index} className="qp-card p-4 space-y-2 text-xs font-mono">
+                      <div className="flex items-center justify-between">
+                        <span className="text-fg font-medium">Chunk 0{c.index + 1}</span>
+                        <span className="text-ok">{c.length} B payload</span>
+                      </div>
+                      <div className="text-fg-2">
+                        Byte range: [{c.offset}..{c.offset + c.length}]
+                      </div>
+                      <div className="text-fg-2">
+                        UDP packet: {c.estimatedPacketBytes} / {SOLANA_UDP_MTU_BYTES} B ({c.mtuUtilizationPercent}%)
+                      </div>
+                      <div className="text-fg-3 truncate">
+                        SHA-256: {c.chunkSha256Hex.slice(0, 22)}...
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
           </div>

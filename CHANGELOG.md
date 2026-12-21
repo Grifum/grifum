@@ -2,6 +2,13 @@
 
 All notable changes to the Grifum open-source monorepo are documented in this file.
 
+## [v0.2.2](https://github.com/Grifum/grifum/releases/tag/v0.2.2) · 2026-12-21
+
+### Added
+- `@grifum/sdk` & `/transparency`: Read-only Solana Mainnet wallet and position scanner (`SolanaRpcClient.inspectWalletPosition`) querying live `SOL`, `SPL USDC`, Kamino `cUSDC` shares, and `$GRIFU` balances for any Base58 address without requiring wallet connection.
+- `@grifum/crypto` & `/lab`: Solana `1,232`-byte UDP MTU signature chunking (`chunkMlDsa44SignatureForSolanaMtu` and `reassembleMlDsa44SignatureFromChunks`), slicing live `2,420`-byte FIPS 204 `ML-DSA-44` signatures into `820 B + 820 B + 780 B` `SigVerifyBuffer` packets with SHA-256 verification.
+- `@grifum/web`: Live Solana Mainnet `RedeemReserveCollateral` preflight simulation (`Simulate Redeem`) on `/app/withdraw`.
+
 ## [v0.2.1](https://github.com/Grifum/grifum/releases/tag/v0.2.1) · 2026-12-21
 
 ### Added

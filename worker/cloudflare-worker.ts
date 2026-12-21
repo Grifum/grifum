@@ -273,7 +273,7 @@ const OPENAPI_DOCUMENT = {
   openapi: "3.1.0",
   info: {
     title: "Grifum Solana Telemetry & Health API",
-    version: "0.2.1",
+    version: "0.2.2",
     description:
       "Public read-only edge telemetry for Grifum on Solana Mainnet (Kamino Main Market USDC reserve liquidity, cUSDC supply, and slot health). Source code: https://github.com/Grifum/grifum",
     contact: {
@@ -311,7 +311,7 @@ const ATOM_FEED_XML = `<?xml version="1.0" encoding="UTF-8"?>
   <title>Grifum Releases</title>
   <subtitle>Post-Quantum USDC Yield Vaults on Solana Mainnet</subtitle>
   <id>https://grifum.xyz/feed.xml</id>
-  <updated>2026-12-21T17:45:00Z</updated>
+  <updated>2026-12-21T21:30:00Z</updated>
   <link href="https://grifum.xyz/feed.xml" rel="self" type="application/atom+xml" />
   <link href="https://grifum.xyz/changelog/" rel="alternate" type="text/html" />
   <link href="https://github.com/Grifum/grifum" rel="related" type="text/html" />
@@ -319,6 +319,14 @@ const ATOM_FEED_XML = `<?xml version="1.0" encoding="UTF-8"?>
     <name>Grifum</name>
     <uri>https://github.com/Grifum/grifum</uri>
   </author>
+  <entry>
+    <title>Grifum v0.2.2 · Read-Only Solana Position Scanner, 1,232-Byte MTU Signature Streamer &amp; Redeem Preflight</title>
+    <id>https://github.com/Grifum/grifum/releases/tag/v0.2.2</id>
+    <link href="https://github.com/Grifum/grifum/releases/tag/v0.2.2" rel="alternate" type="text/html" />
+    <updated>2026-12-21T21:30:00Z</updated>
+    <published>2026-12-21T21:30:00Z</published>
+    <summary>Shipped read-only Solana Mainnet wallet and position scanner on /transparency (SOL, USDC, Kamino cUSDC, and $GRIFU), interactive 1,232-byte UDP MTU ML-DSA-44 signature streamer on /lab, and RedeemReserveCollateral validator simulation on /app/withdraw.</summary>
+  </entry>
   <entry>
     <title>Grifum v0.2.1 · Mainnet KLend Preflight Simulator, Universal Wallet Adapter &amp; Direct Vault Redemption</title>
     <id>https://github.com/Grifum/grifum/releases/tag/v0.2.1</id>

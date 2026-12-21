@@ -307,6 +307,19 @@ export interface SolanaSimulationSummary {
   logs: string[];
 }
 
+export interface SolanaWalletPositionSnapshot {
+  address: SolanaPubkey;
+  solLamports: bigint;
+  solUi: number;
+  usdcRaw: bigint;
+  usdcUi: number;
+  cUsdcSharesRaw: bigint;
+  cUsdcSharesUi: number;
+  estimatedSuppliedUsdcUi: number;
+  grifuUi: number | null;
+  fetchedAt: string;
+}
+
 export class SolanaRpcClient {
   private readonly primaryUrl: string;
   private readonly fallbackUrl: string;
@@ -379,6 +392,69 @@ export class SolanaRpcClient {
       if (amt) total += BigInt(amt);
     }
     return total;
+  }
+
+  async getSplTokenUiBalanceByOwner(owner: SolanaPubkey, mint: SolanaPubkey): Promise<number> {
+    const res = await this.call<{
+      value: Array<{
+        account: {
+          data: {
+            parsed?: {
+              info?: { tokenAmount?: { uiAmountString?: string; uiAmount?: number } };
+            };
+          };
+        };
+      }>;
+    }>("getTokenAccountsByOwner", [
+      owner,
+      { mint },
+      { encoding: "jsonParsed", commitment: "confirmed" },
+    ]);
+    let total = 0;
+    for (const item of res?.value ?? []) {
+      const ta = item.account?.data?.parsed?.info?.tokenAmount;
+      const v = ta?.uiAmountString !== undefined ? Number(ta.uiAmountString) : Number(ta?.uiAmount ?? 0);
+      if (Number.isFinite(v)) total += v;
+    }
+    return total;
+  }
+
+  async inspectWalletPosition(params: {
+    address: string;
+    shareExchangeRate?: number;
+    grifuMint?: string | null;
+  }): Promise<SolanaWalletPositionSnapshot> {
+    const cleanAddr = normalizeSolanaPubkey("address", params.address.trim());
+    const rate = params.shareExchangeRate && params.shareExchangeRate > 0 ? params.shareExchangeRate : 1.0;
+    const grifuMintClean = params.grifuMint?.trim()
+      ? normalizeSolanaPubkey("grifuMint", params.grifuMint.trim())
+      : null;
+
+    const [solLamports, usdcRaw, cUsdcSharesRaw, grifuUi] = await Promise.all([
+      this.getSolBalanceLamports(cleanAddr),
+      this.getSplTokenBalanceByOwner(cleanAddr, SOLANA_MAINNET_EXTERNAL.usdc.mint),
+      this.getSplTokenBalanceByOwner(cleanAddr, SOLANA_MAINNET_EXTERNAL.kaminoUsdcReserve.collateralMint),
+      grifuMintClean
+        ? this.getSplTokenUiBalanceByOwner(cleanAddr, grifuMintClean).catch(() => 0)
+        : Promise.resolve(null),
+    ]);
+
+    const solUi = Number(solLamports) / 1e9;
+    const usdcUi = Number(usdcRaw) / 1e6;
+    const cUsdcSharesUi = Number(cUsdcSharesRaw) / 1e6;
+
+    return {
+      address: cleanAddr,
+      solLamports,
+      solUi,
+      usdcRaw,
+      usdcUi,
+      cUsdcSharesRaw,
+      cUsdcSharesUi,
+      estimatedSuppliedUsdcUi: cUsdcSharesUi * rate,
+      grifuUi,
+      fetchedAt: new Date().toISOString(),
+    };
   }
 
   async getLatestBlockhash(): Promise<{ blockhash: string; lastValidBlockHeight: number }> {

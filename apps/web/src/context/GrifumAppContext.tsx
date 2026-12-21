@@ -125,6 +125,10 @@ interface GrifumAppContextValue {
 
   supplyDirectUsdc: (amountUsdc: number) => Promise<string>;
   simulateDirectUsdcSupply: (amountUsdc: number) => Promise<SolanaSimulationSummary>;
+  simulateDirectUsdcWithdraw: (params: {
+    amountUsdc: number;
+    recipient?: string;
+  }) => Promise<SolanaSimulationSummary>;
   withdrawDirectUsdc: (params: {
     amountUsdc: number;
     recipient: SolanaPubkey;
@@ -597,6 +601,35 @@ export function GrifumAppProvider({ children }: { children: React.ReactNode }) {
     [broadcastWithConnectedWallet, refreshBalances, rpcUrl, walletAddress]
   );
 
+  const simulateDirectUsdcWithdraw = useCallback(
+    async (params: {
+      amountUsdc: number;
+      recipient?: string;
+    }): Promise<SolanaSimulationSummary> => {
+      const rpc = new SolanaRpcClient(rpcUrl, SOLANA_MAINNET_CLUSTER.fallbackRpcUrl);
+      const feePayer = walletAddress ?? (await rpc.resolveSimulationFeePayer());
+      const targetRecipient = params.recipient?.trim()
+        ? normalizeSolanaPubkey("recipient", params.recipient.trim())
+        : feePayer;
+      const sharesRaw = BigInt(
+        Math.max(1000, Math.round((Math.max(params.amountUsdc, 0.01) * 1e6) / exchangeRate))
+      );
+      const { blockhash } = await rpc.getLatestBlockhash();
+      const ixs = buildKaminoWithdrawUsdcInstructions({
+        owner: feePayer,
+        recipient: targetRecipient,
+        collateralSharesRaw: sharesRaw,
+      });
+      const txBytes = serializeUnsignedLegacyTransaction({
+        feePayer,
+        recentBlockhash: blockhash,
+        instructions: ixs,
+      });
+      return rpc.simulateLegacyTransaction(txBytes);
+    },
+    [exchangeRate, rpcUrl, walletAddress]
+  );
+
   const withdrawDirectUsdc = useCallback(
     async (params: {
       amountUsdc: number;
@@ -874,6 +907,7 @@ export function GrifumAppProvider({ children }: { children: React.ReactNode }) {
       activities,
       supplyDirectUsdc,
       simulateDirectUsdcSupply,
+      simulateDirectUsdcWithdraw,
       withdrawDirectUsdc,
       personalVault,
       deployPersonalVault,
@@ -917,6 +951,7 @@ export function GrifumAppProvider({ children }: { children: React.ReactNode }) {
       setCustomRpcUrl,
       signAndWithdrawVaultUsdc,
       simulateDirectUsdcSupply,
+      simulateDirectUsdcWithdraw,
       supplyDirectUsdc,
       telemetryError,
       telemetryLoading,

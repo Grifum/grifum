@@ -9,6 +9,17 @@ export const metadata: Metadata = {
 
 const RELEASES = [
   {
+    version: "v0.2.2",
+    date: "2026-12-21",
+    title: "Read-Only Solana Position Scanner, 1,232-Byte MTU Signature Streamer & Redeem Preflight",
+    tagUrl: "https://github.com/Grifum/grifum/releases/tag/v0.2.2",
+    highlights: [
+      "Added read-only Solana Mainnet wallet and position scanner (SolanaRpcClient.inspectWalletPosition) on /transparency to query SOL, SPL USDC, Kamino cUSDC shares, and $GRIFU balances for any Base58 address without connecting a wallet.",
+      "Added interactive Solana 1,232-byte UDP MTU signature streamer (chunkMlDsa44SignatureForSolanaMtu) in @grifum/crypto and on /lab, slicing live 2,420-byte FIPS 204 ML-DSA-44 proofs into 820 B + 820 B + 780 B SigVerifyBuffer packets.",
+      "Added live Solana Mainnet RedeemReserveCollateral preflight simulation (simulateDirectUsdcWithdraw) on /app/withdraw.",
+    ],
+  },
+  {
     version: "v0.2.1",
     date: "2026-12-21",
     title: "Mainnet KLend Preflight Simulator, Universal Wallet Adapter & Direct Vault Redemption",
@@ -52,7 +63,7 @@ export default function ChangelogPage() {
           </>
         }
         meta={[
-          { label: "Latest Tag", value: "v0.2.1" },
+          { label: "Latest Tag", value: "v0.2.2" },
           { label: "Repository", value: "Grifum/grifum" },
           { label: "Syndication", value: "Atom 1.0 (/feed.xml)" },
           { label: "License", value: "MIT" },
