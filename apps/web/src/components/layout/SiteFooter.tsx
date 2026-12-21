@@ -13,7 +13,7 @@ const COLUMNS: Array<{
       { href: "/app/deposit", label: "Supply USDC" },
       { href: "/app/withdraw", label: "Withdraw" },
       { href: "/app/security", label: "PQ Keys & Backup" },
-      { href: "/token", label: "$GRIF Token" },
+      { href: "/token", label: "$GRIFU Token" },
       { href: "/lab", label: "Cryptography Lab" },
     ],
   },

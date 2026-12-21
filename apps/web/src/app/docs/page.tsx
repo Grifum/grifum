@@ -78,7 +78,7 @@ export default function DocsPage() {
         <div className="qp-container space-y-6">
           <SectionHeader
             eyebrow="03 · Ecosystem Token Reference"
-            title="$GRIF Solana mint verification."
+            title="$GRIFU Solana mint verification."
           />
           <TokenContractBox slot="docs" tone="light" />
         </div>

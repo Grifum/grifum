@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { href: "/protocol", label: "Protocol" },
   { href: "/security", label: "Security" },
   { href: "/transparency", label: "Transparency" },
-  { href: "/token", label: "$GRIF" },
+  { href: "/token", label: "$GRIFU" },
   { href: "/lab", label: "Lab" },
   { href: "/docs", label: "Docs" },
 ];

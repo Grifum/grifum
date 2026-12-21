@@ -48,10 +48,10 @@ export default function RisksPage() {
           </div>
 
           <div className="qp-card p-7 space-y-3">
-            <h2 className="text-lg font-medium text-fg">4. $GRIF Token Volatility</h2>
+            <h2 className="text-lg font-medium text-fg">4. $GRIFU Token Volatility</h2>
             <p>
-              The $GRIF ecosystem token is distinct from USDC deposits inside Kamino or personal
-              vaults. $GRIF carries high market volatility, does not represent equity, debt, or a
+              The $GRIFU ecosystem token is distinct from USDC deposits inside Kamino or personal
+              vaults. $GRIFU carries high market volatility, does not represent equity, debt, or a
               claim on company revenue, and should never be purchased with expectation of guaranteed
               profit.
             </p>

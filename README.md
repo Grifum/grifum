@@ -39,6 +39,7 @@ Every standard Solana wallet exposes all 32 bytes of its Ed25519 public key dire
 | Kamino USDC Liquidity Vault | `Bgq7trRgVMeq33yt235zM2onQ4bRDBsY5EWiTetF4qw6` |
 | Kamino Collateral Mint (`cUSDC`) | `B8V6WVjPxW1UGwVDfxH2d2r8SyT4cqn7dQRK6XneVa7D` |
 | Solana Canonical Burn Sink | `1nc1nerator11111111111111111111111111111111` |
+| `$GRIFU` SPL Token Mint | [`6ggiPAwj6ZEMtforUXebFMmdjUeZPYk5X1CDbuxdpump`](https://solscan.io/token/6ggiPAwj6ZEMtforUXebFMmdjUeZPYk5X1CDbuxdpump) · [Buy on Pump.fun](https://pump.fun/coin/6ggiPAwj6ZEMtforUXebFMmdjUeZPYk5X1CDbuxdpump) |
 
 ## Local Development & Verification
 

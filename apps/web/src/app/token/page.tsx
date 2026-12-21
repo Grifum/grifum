@@ -8,7 +8,7 @@ import { TOKEN_TICKER } from "@/lib/token";
 export const metadata: Metadata = {
   title: `${TOKEN_TICKER} Ecosystem Token`,
   description:
-    "Architecture and role of the $GRIF Solana SPL ecosystem token: realized-yield fee burn mechanics, non-custodial vault separation, and official contract verification.",
+    "Architecture and role of the $GRIFU Solana SPL ecosystem token: realized-yield fee burn mechanics, non-custodial vault separation, and official contract verification.",
 };
 
 export default function TokenPage() {

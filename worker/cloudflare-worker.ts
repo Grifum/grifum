@@ -214,7 +214,7 @@ interface Stage1TokenConfig {
 function getStage1Token(env: Env): Stage1TokenConfig | null {
   const raw = (env.TOKEN_CA ?? "").trim();
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw)) return null;
-  const ticker = (env.TOKEN_TICKER ?? "$GRIF").trim() || "$GRIF";
+  const ticker = (env.TOKEN_TICKER ?? "$GRIFU").trim() || "$GRIFU";
   const buyUrl = (env.TOKEN_BUY_URL ?? "").trim() || `https://pump.fun/coin/${raw}`;
   const buyLabel = (env.TOKEN_BUY_LABEL ?? "").trim() || "Buy on Pump.fun";
   return {

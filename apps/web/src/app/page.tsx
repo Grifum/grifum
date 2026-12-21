@@ -376,7 +376,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5 · $GRIF Ecosystem Token & Principal-Safe Burn Model */}
+      {/* 5 · $GRIFU Ecosystem Token & Principal-Safe Burn Model */}
       <section className="qp-theme-light qp-section">
         <div className="qp-container space-y-10">
           <SectionHeader

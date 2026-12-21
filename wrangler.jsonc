@@ -33,6 +33,9 @@
   },
   "vars": {
     "SOLANA_RPC_URL": "https://solana-rpc.publicnode.com",
-    "TOKEN_TICKER": "$GRIF"
+    "TOKEN_TICKER": "$GRIFU",
+    "TOKEN_CA": "6ggiPAwj6ZEMtforUXebFMmdjUeZPYk5X1CDbuxdpump",
+    "TOKEN_BUY_URL": "https://pump.fun/coin/6ggiPAwj6ZEMtforUXebFMmdjUeZPYk5X1CDbuxdpump",
+    "TOKEN_BUY_LABEL": "Buy on Pump.fun"
   }
 }
